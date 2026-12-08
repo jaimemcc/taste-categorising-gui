@@ -1,0 +1,22 @@
+body{font-family:system-ui,sans-serif;margin:0;background:#f5f5f7;color:#222}
+header{padding:8px 20px;background:#fff;border-bottom:1px solid #ddd}
+h1{font-size:1.2rem;margin:4px 0}
+.panel{max-width:600px;margin:40px auto;background:#fff;padding:24px;border-radius:8px;text-align:center}
+.err{color:#c00}
+button{padding:8px 16px;font-size:1rem;cursor:pointer;margin:4px}
+.bar{height:8px;background:#e3e3e3;border-radius:4px;margin-top:4px}
+#barfill{height:100%;width:0;background:#4a90d9;border-radius:4px;transition:width .2s}
+#stage{text-align:center;padding:16px;min-height:110px}
+#food{display:inline-block;padding:14px 30px;font-size:1.6rem;background:#fff;border:2px solid #888;border-radius:10px;cursor:grab;user-select:none}
+#food.fly{position:fixed;z-index:10;margin:0;transition:left .6s,top .6s}
+.hint{color:#777;font-size:.85rem}
+#zones{display:flex;gap:10px;padding:10px 20px}
+.zone{flex:1;height:55vh;display:flex;flex-direction:column;background:#fff;border:3px dashed #bbb;border-radius:8px;padding:8px;transition:background .2s,border-color .2s}
+.items{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;overflow-y:auto}
+.zone h3{margin:0 0 8px;text-align:center;text-transform:capitalize}
+.zone.over{background:#eef5ff;border-color:#4a90d9}
+.zone.correct{background:#d8f5d8;border-color:#2a2}
+.zone.wrong{background:#fbd8d8;border-color:#c33}
+.zone.target{background:#fff3c4;border-color:#e0a000;border-style:solid}
+.chip{display:inline-block;margin:2px;padding:3px 8px;background:#eee;border-radius:12px;font-size:.85rem}
+.chip.miss{background:#fbd8d8;order:-1}

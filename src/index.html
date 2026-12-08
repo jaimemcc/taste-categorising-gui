@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Taste categorisation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Taste categorisation</h1>
+  <div id="progress" hidden><span id="phase"></span> <span id="count"></span>
+    <div class="bar"><div id="barfill"></div></div></div>
+</header>
+
+<section id="start" class="panel">
+  <p><label>Participant ID: <input type="text" id="pid" autocomplete="off"></label></p>
+  <p><button id="startbtn">Start</button></p>
+  <details><summary>Use a different Excel file</summary>
+    <p>Default: <code>data/stimuli/foods.xlsx</code>. Sheet 1 = training (food, category), sheet 2 = test (food).</p>
+    <input type="file" id="file" accept=".xlsx,.xls">
+  </details>
+  <p id="error" class="err"></p>
+  <button id="resume" hidden>Resume saved session</button>
+  <button id="reset" hidden>Discard saved session</button>
+</section>
+
+<section id="game" hidden>
+  <div id="stage"><div id="food" draggable="true" tabindex="0"></div>
+    <p class="hint">Drag the food into a category (or press 1–5)</p></div>
+  <div id="zones"></div>
+</section>
+
+<section id="between" class="panel" hidden>
+  <h2>Training complete</h2>
+  <p>Now you will categorise new foods. You will not get feedback.</p>
+  <button id="begin-test">Start test</button>
+</section>
+
+<section id="done" class="panel" hidden>
+  <h2>All done – thank you!</h2>
+  <button id="download">Download responses (CSV)</button>
+  <p id="savestatus"></p>
+</section>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
