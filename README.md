@@ -20,7 +20,7 @@ python server.py        # or: python server.py 8765 (Python 3.9+)
 
 Open http://localhost:8000 and click Start. Each new session gets a randomly generated eight-character participant code, shown at the end. The app loads the tracked default `data/stimuli/foods.xlsx`. To use another file, either pick it under "Use a different Excel file" or open `http://localhost:8000/?stimuli=other.xlsx` for a file in `data/stimuli/`.
 
-Responses are saved to `data/responses/<participantID>_<date>.csv` after every answer, and a CSV is downloaded automatically when the test finishes. Opening `src/index.html` directly also works, but then the default file can't be loaded (choose a file manually), and nothing is written to disk except browser localStorage and the final download.
+Responses are saved to `data/responses/<participantID>_<start-timestamp>.csv` after every answer, and a CSV is downloaded automatically when the test finishes. The timestamp is the session's UTC start time, including milliseconds; all saves in a session update the same file. Resuming a session created before this change writes a new timestamped file, leaving its old date-only file in place. Opening `src/index.html` directly also works, but then the default file can't be loaded (choose a file manually), and nothing is written to disk except browser localStorage and the final download.
 
 ## Deploy on PythonAnywhere
 
@@ -47,7 +47,7 @@ These steps use a dedicated web app at the root of your PythonAnywhere site. No 
 
 To deploy later updates, push them to GitHub, run `cd ~/taste-categorising-gui && git pull` in the PythonAnywhere Bash console, then reload the web app. Response CSVs are ignored by Git: download and back them up separately.
 
-**Important:** Participant codes are random identifiers, not passwords. The site and save endpoint are public: anyone can submit or overwrite a response if they know or guess its filename, and generated codes can collide. Response files are not served by the app, but backups and PythonAnywhere account access still need appropriate protection. Do not collect sensitive or identifiable data without appropriate access controls, consent, and a data-protection review. If the browser reports a save failure, use the CSV download as a backup.
+**Important:** Participant codes are random identifiers, not passwords. The site and save endpoint are public: anyone can submit or overwrite a response if they know or guess its filename. Codes and timestamps reduce accidental filename collisions but do not guarantee uniqueness. Response files are not served by the app, but backups and PythonAnywhere account access still need appropriate protection. Do not collect sensitive or identifiable data without appropriate access controls, consent, and a data-protection review. If the browser reports a save failure, use the CSV download as a backup.
 
 ## Excel format
 
@@ -62,3 +62,9 @@ Keys 1–5 also select a category.
 ```
 python tools/make_toy_xlsx.py [n_train n_test out.xlsx]
 ```
+
+## To do
+
+- [ ] Relabel foods in the Excel file, especially test items.
+- [ ] Add more instructions and a debrief.
+- [ ] Stop automatically downloading the response file.

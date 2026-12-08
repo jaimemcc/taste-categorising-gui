@@ -180,8 +180,9 @@ function buildCsv() {
   const cols = ['participant_id', 'date', 'food', 'phase', 'chosen', 'correct_category', 'is_correct', 'rt_ms', 'time'];
   const esc = v => `"${String(v).replace(/"/g, '""')}"`;
   const date = S.startedAt.slice(0, 10);
+  const timestamp = S.startedAt.replace(/:/g, '-');
   const rows = S.responses.map(r => cols.map(c => esc(c === 'participant_id' ? S.pid : c === 'date' ? date : r[c])).join(','));
-  return { csv: [cols.join(',')].concat(rows).join('\n'), filename: `${S.pid.replace(/[^\w-]+/g, '_')}_${date}.csv` };
+  return { csv: [cols.join(',')].concat(rows).join('\n'), filename: `${S.pid.replace(/[^\w-]+/g, '_')}_${timestamp}.csv` };
 }
 
 // Writes data/<file> when served by server.py; silently ignored on a plain static host.
