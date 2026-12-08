@@ -1,58 +1,97 @@
-"""Serves the app from ./src and saves responses to ./data/responses.
-Run: python server.py [port]  (default 8000, then open http://localhost:8000)"""
+"""WSGI application and local server for the taste categorisation app."""
 import json
+import logging
+import mimetypes
 import os
 import re
 import sys
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+import tempfile
+from pathlib import Path
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIServer, make_server
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-WEB = os.path.join(ROOT, 'src')
-STIMULI = os.path.join(ROOT, 'data', 'stimuli')
-DATA = os.path.join(ROOT, 'data', 'responses')
-os.makedirs(DATA, exist_ok=True)
+ROOT = Path(__file__).resolve().parent
+WEB = ROOT / 'src'
+STIMULI = ROOT / 'data' / 'stimuli'
+DATA = ROOT / 'data' / 'responses'
+MAX_SAVE_BYTES = 10 * 1024 * 1024
 
 
-class Handler(SimpleHTTPRequestHandler):
-    def __init__(self, *a, **kw):
-        super().__init__(*a, directory=WEB, **kw)
+def respond(start_response, status, content=b'', content_type='text/plain; charset=utf-8'):
+    start_response(status, [('Content-Type', content_type), ('Content-Length', str(len(content)))])
+    return [content]
 
-    def do_GET(self):
-        if self.path.startswith('/stimuli/'):
-            name = os.path.basename(unquote(urlparse(self.path).path))
-            path = os.path.join(STIMULI, name)
-            if not os.path.isfile(path):
-                self.send_error(404)
-                return
-            with open(path, 'rb') as f:
-                data = f.read()
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/octet-stream')
-            self.send_header('Content-Length', str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
-        super().do_GET()
 
-    def do_POST(self):
-        if self.path != '/save':
-            self.send_error(404)
-            return
+def serve_file(start_response, directory, name, head=False):
+    root = directory.resolve()
+    path = (root / name).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        return respond(start_response, '404 Not Found', b'Not found')
+    try:
+        content = path.read_bytes()
+    except OSError:
+        logging.exception('Could not read %s', path)
+        return respond(start_response, '500 Internal Server Error', b'Could not read file')
+    content_type = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
+    start_response('200 OK', [('Content-Type', content_type), ('Content-Length', str(len(content)))])
+    return [b'' if head else content]
+
+
+def save_response(environ, start_response):
+    try:
+        length = int(environ.get('CONTENT_LENGTH') or '0')
+    except ValueError:
+        return respond(start_response, '400 Bad Request', b'Invalid content length')
+    if length <= 0 or length > MAX_SAVE_BYTES:
+        return respond(start_response, '400 Bad Request', b'Invalid content length')
+    try:
+        body = json.loads(environ['wsgi.input'].read(length))
+        filename = body['filename']
+        csv = body['csv']
+        if not isinstance(filename, str) or not isinstance(csv, str):
+            raise ValueError('filename and csv must be strings')
+        name = re.sub(r'[^\w.-]+', '_', os.path.basename(filename))
+        if not name.endswith('.csv'):
+            name += '.csv'
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        return respond(start_response, '400 Bad Request', b'Invalid response')
+
+    try:
+        DATA.mkdir(parents=True, exist_ok=True)
+        temp_name = None
         try:
-            body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))))
-            name = re.sub(r'[^\w.-]+', '_', os.path.basename(body['filename']))
-            if not name.endswith('.csv'):
-                name += '.csv'
-            with open(os.path.join(DATA, name), 'w', encoding='utf-8', newline='') as f:
-                f.write(body['csv'])
-            self.send_response(200)
-        except Exception:
-            self.send_response(400)
-        self.end_headers()
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', newline='',
+                                             dir=DATA, delete=False) as f:
+                temp_name = f.name
+                f.write(csv)
+            os.replace(temp_name, DATA / name)
+        finally:
+            if temp_name is not None and os.path.exists(temp_name):
+                os.unlink(temp_name)
+    except OSError:
+        logging.exception('Could not save response')
+        return respond(start_response, '500 Internal Server Error', b'Could not save response')
+    return respond(start_response, '200 OK')
+
+
+def application(environ, start_response):
+    method = environ['REQUEST_METHOD']
+    path = environ.get('PATH_INFO', '')
+    if method == 'POST' and path == '/save':
+        return save_response(environ, start_response)
+    if method in ('GET', 'HEAD'):
+        if path.startswith('/stimuli/'):
+            return serve_file(start_response, STIMULI, path[len('/stimuli/'):], method == 'HEAD')
+        return serve_file(start_response, WEB, path.lstrip('/') or 'index.html', method == 'HEAD')
+    return respond(start_response, '404 Not Found', b'Not found')
+
+
+class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
 
 
 if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    print(f'Open http://localhost:{port}  - responses are saved in', DATA)
-    ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
+    print(f'Open http://localhost:{port}  - responses are saved in {DATA}')
+    with make_server('127.0.0.1', port, application, server_class=ThreadingWSGIServer) as server:
+        server.serve_forever()

@@ -15,12 +15,39 @@ tools/               helper scripts (make_toy_xlsx.py)
 ## Run
 
 ```
-python server.py        # or: python server.py 8765
+python server.py        # or: python server.py 8765 (Python 3.9+)
 ```
 
-Open http://localhost:8000, enter a participant ID and click Start. The app loads the tracked default `data/stimuli/foods.xlsx` (put your file there, named `foods.xlsx`). To use another file, either pick it under "Use a different Excel file" or open `http://localhost:8000/?stimuli=other.xlsx` for a file in `data/stimuli/`.
+Open http://localhost:8000 and click Start. Each new session gets a randomly generated eight-character participant code, shown at the end. The app loads the tracked default `data/stimuli/foods.xlsx`. To use another file, either pick it under "Use a different Excel file" or open `http://localhost:8000/?stimuli=other.xlsx` for a file in `data/stimuli/`.
 
 Responses are saved to `data/responses/<participantID>_<date>.csv` after every answer, and a CSV is downloaded automatically when the test finishes. Opening `src/index.html` directly also works, but then the default file can't be loaded (choose a file manually), and nothing is written to disk except browser localStorage and the final download.
+
+## Deploy on PythonAnywhere
+
+These steps use a dedicated web app at the root of your PythonAnywhere site. No packages need to be installed. Replace `YOURUSERNAME` with your PythonAnywhere username.
+
+1. Commit and push your changes to GitHub. In a PythonAnywhere **Bash console**, clone the repository:
+   ```bash
+   cd ~
+   git clone https://github.com/jaimemcc/taste-categorising-gui.git
+   ```
+   If the repository is private, configure GitHub authentication first.
+2. In the **Web** tab, add a new web app and choose **Manual configuration** and Python 3.9 or newer. If you already have a web app at this domain, do not replace its configuration without backing it up.
+3. Open its **WSGI configuration file** from the Web tab and replace its contents with:
+   ```python
+   import sys
+
+   path = '/home/YOURUSERNAME/taste-categorising-gui'
+   if path not in sys.path:
+       sys.path.insert(0, path)
+
+   from server import application
+   ```
+4. Reload the web app from the Web tab, then visit `https://YOURUSERNAME.pythonanywhere.com/`. Complete a test session and verify its CSV appears under `/home/YOURUSERNAME/taste-categorising-gui/data/responses/` in the Files tab. Check the Web tab's error log if the app fails to load or save.
+
+To deploy later updates, push them to GitHub, run `cd ~/taste-categorising-gui && git pull` in the PythonAnywhere Bash console, then reload the web app. Response CSVs are ignored by Git: download and back them up separately.
+
+**Important:** Participant codes are random identifiers, not passwords. The site and save endpoint are public: anyone can submit or overwrite a response if they know or guess its filename, and generated codes can collide. Response files are not served by the app, but backups and PythonAnywhere account access still need appropriate protection. Do not collect sensitive or identifiable data without appropriate access controls, consent, and a data-protection review. If the browser reports a save failure, use the CSV download as a backup.
 
 ## Excel format
 

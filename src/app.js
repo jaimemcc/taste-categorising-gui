@@ -48,7 +48,7 @@ function render() {
   const list = S.phase === 'train' ? S.train : S.test;
   if (S.idx >= list.length) {
     if (S.phase === 'train') { $('progress').hidden = true; show('between'); return; }
-    $('progress').hidden = true; show('done'); return;
+    $('progress').hidden = true; $('participant-code').textContent = S.pid; show('done'); return;
   }
   show('game');
   $('progress').hidden = false;
@@ -108,7 +108,15 @@ function flyTo(cat, done) {
 }
 
 function start(train, test, names) {
-  S = { pid: $('pid').value.trim(), startedAt: new Date().toISOString(), names, train: shuffle(train), test: shuffle(test), phase: 'train', idx: 0, responses: [], placed: {} };
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let pid = '';
+  while (pid.length < 8) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    for (const byte of bytes) {
+      if (byte < 252 && pid.length < 8) pid += alphabet[byte % alphabet.length];
+    }
+  }
+  S = { pid, startedAt: new Date().toISOString(), names, train: shuffle(train), test: shuffle(test), phase: 'train', idx: 0, responses: [], placed: {} };
   save(); buildZones(); render();
 }
 
@@ -158,7 +166,6 @@ async function loadStimuli() {
 
 $('startbtn').addEventListener('click', async () => {
   $('error').textContent = '';
-  if (!$('pid').value.trim()) { $('error').textContent = 'Enter a participant ID first.'; return; }
   try {
     const { train, test, names } = parseWorkbook(await loadStimuli());
     start(train, test, names);

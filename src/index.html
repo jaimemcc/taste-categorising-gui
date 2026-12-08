@@ -14,7 +14,7 @@
 </header>
 
 <section id="start" class="panel">
-  <p><label>Participant ID: <input type="text" id="pid" autocomplete="off"></label></p>
+  <p>A participant code will be generated when you start.</p>
   <p><button id="startbtn">Start</button></p>
   <details><summary>Use a different Excel file</summary>
     <p>Default: <code>data/stimuli/foods.xlsx</code>. Sheet 1 = training (food, category), sheet 2 = test (food).</p>
@@ -39,6 +39,7 @@
 
 <section id="done" class="panel" hidden>
   <h2>All done – thank you!</h2>
+  <p>Your participant code: <strong id="participant-code"></strong></p>
   <button id="download">Download responses (CSV)</button>
   <p id="savestatus"></p>
 </section>
